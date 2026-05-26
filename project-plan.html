@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>TikTok 达人建联自动化 — 项目方案</title>
+<style>
+  @page { size: A4; margin: 20mm 18mm; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.7; color: #1a1a1a; font-size: 13px; }
+  h1 { font-size: 22px; border-bottom: 3px solid #2563eb; padding-bottom: 10px; margin-top: 0; }
+  h2 { font-size: 17px; color: #2563eb; margin-top: 28px; margin-bottom: 10px; }
+  h3 { font-size: 14px; color: #333; margin-top: 18px; margin-bottom: 6px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px 0; font-size: 12px; }
+  th { background: #2563eb; color: #fff; padding: 7px 10px; text-align: left; }
+  td { border: 1px solid #ddd; padding: 6px 10px; }
+  tr:nth-child(even) { background: #f8fafc; }
+  pre { background: #f1f5f9; border-left: 3px solid #2563eb; padding: 10px 14px; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
+  ul { padding-left: 20px; }
+  li { margin: 3px 0; }
+  .flow { margin-left: 10px; }
+  hr { border: none; border-top: 1px solid #e2e8f0; margin: 24px 0; }
+</style>
+</head>
+<body>
+
+<h1>TikTok 达人建联自动化 — 项目方案</h1>
+
+<h2>完整流程（五阶段）</h2>
+
+<h3>1. 筛选（全自动）</h3>
+
+<pre>
+达人广场手动粗筛（类目/粉丝/履约率/GMV）
+→ Playwright（紫鸟内）逐条点击达人详情页
+→ 抓取 Shop 数据：近30天GMV / 粉丝趋势 / 每日播放量
+→ 第一轮判定：
+
+  [不通过] → 淘汰
+  [通过]   → 提取 @用户名
+             → Playwright（独立Chrome + 英国VPN）
+             → 直接打开 tiktok.com/@用户名（无需搜索，无验证码风险）
+             → 抓最近20个视频 → 计算平均播放量
+             → 第二轮判定：
+                [低于阈值] → 淘汰
+                [达标]     → 存入「待审核列表」</pre>
+
+<h4>筛选规则</h4>
+
+<table>
+<tr><th>轮次</th><th>条件</th><th>门槛</th><th>数据来源</th><th>环境</th></tr>
+<tr><td>第一轮</td><td>近30天每日GMV</td><td>每天 &gt; 0</td><td>Shop达人详情页</td><td>紫鸟</td></tr>
+<tr><td>第一轮</td><td>近30天粉丝量</td><td>不下跌</td><td>Shop达人详情页</td><td>紫鸟</td></tr>
+<tr><td>第一轮</td><td>近30天每日视频播放量</td><td>&gt; 阈值（可自定义，默认3000）</td><td>Shop达人详情页</td><td>紫鸟</td></tr>
+<tr><td>第二轮</td><td>近20个视频平均播放量</td><td>&gt; 阈值（用户自定义）</td><td>tiktok.com/@用户名</td><td>独立Chrome+VPN</td></tr>
+</table>
+
+<h3>2. 人工审核（手动）</h3>
+
+<pre>
+待审核列表 → 同事逐个查看达人视频质量
+  ├─ 审核通过 → 保留到「已审核列表」
+  └─ 不通过   → 移到「淘汰库」（黑名单，以后不会再筛选出这些达人）</pre>
+
+<h3>3. 批量建联（一键触发）</h3>
+
+<pre>
+已审核列表 → 一键在达人广场批量发送初始私信
+  - 简短邀请、打招呼、表达合作意向
+  - 地道欧美口语风格</pre>
+
+<h3>4. 跟进（自动）</h3>
+
+<table>
+<tr><th>等级</th><th>月GMV</th><th>策略</th></tr>
+<tr><td>A</td><td>&gt; £50K</td><td>发初始私信 → 回复了/3天没回复 → 自动建定向计划 + 通知达人</td></tr>
+<tr><td>B</td><td>£10K-50K</td><td>发初始私信 → 回复了/3天没回复 → 自动建定向计划 + 通知达人</td></tr>
+<tr><td>C</td><td>£5K-10K</td><td>发初始私信 → 回复且AI判定正向 → 建定向计划 + 通知。不回复=不动</td></tr>
+<tr><td>D</td><td>£1K-5K</td><td>发初始私信 → 回复且AI判定正向 → 建定向计划 + 通知。不回复=不动</td></tr>
+</table>
+
+<h3>5. 样品（自动+手动）</h3>
+
+<pre>
+对方申请样品 → 自动通过 + 自动发消息：
+  "Sample approved! Hope you love it and tag us in your videos."
+
+6天后自动检查物流：
+├─ 还在运送中 → 记录「未送达」→ 存入跟进队列
+└─ 已签收但未拍视频 → 自动发消息询问：
+    "Hey! Saw you got the sample, anything wrong? Let us know!"
+    ├─ 达人回复 → 记录问题 → 存入「待处理队列」
+    └─ 没回复   → 标记「待跟进」</pre>
+
+<hr>
+
+<h2>架构分工</h2>
+
+<table>
+<tr><th>组件</th><th>运行环境</th><th>职责</th></tr>
+<tr><td>Tampermonkey 油猴脚本</td><td>紫鸟浏览器</td><td>达人广场采集、Shop数据抓取、批量私信、管理面板</td></tr>
+<tr><td>Playwright（紫鸟内）</td><td>紫鸟浏览器</td><td>逐条点击达人详情页、发私信/定向邀约、通过样品申请</td></tr>
+<tr><td>Playwright（独立）</td><td>Chrome + 英国VPN</td><td>访问 tiktok.com/@用户名，抓近20视频播放量</td></tr>
+<tr><td>Python FastAPI</td><td>本地 localhost:8741</td><td>筛选引擎、分级、DeepSeek意图匹配、SQLite、定时任务(3天/6天)、阈值配置</td></tr>
+<tr><td>SQLite</td><td>本地</td><td>达人库、淘汰库、样品跟踪表、话术库、定向计划模板</td></tr>
+</table>
+
+<hr>
+
+<h2>管理面板标签页</h2>
+
+<table>
+<tr><th>标签</th><th>功能</th></tr>
+<tr><td>达人广场</td><td>批量采集按钮、筛选条件</td></tr>
+<tr><td>待审核列表</td><td>筛选通过等人工审核，可标记通过/淘汰（叉号移除）</td></tr>
+<tr><td>已审核列表</td><td>审核通过，一键批量发私信</td></tr>
+<tr><td>淘汰库</td><td>审核不通过的，记录留档避免再找</td></tr>
+<tr><td>私信跟进</td><td>私信状态、自动回复记录</td></tr>
+<tr><td>样品跟进</td><td>看板式：未送达 / 待处理 / 待跟进 / 已解决</td></tr>
+<tr><td>设置</td><td>筛选阈值、选择器配置、话术库、定向计划模板、AI配置</td></tr>
+</table>
+
+<hr>
+
+<h2>私信/回复策略</h2>
+
+<h3>初始私信</h3>
+<ul>
+<li>简短打招呼 + 表达合作意向</li>
+<li>地道欧美口语（casual + friendly）</li>
+</ul>
+
+<h3>发邀约</h3>
+<ul>
+<li>对方回复了（正向）或A/B级3天未回复</li>
+<li>自动创建定向计划 + 私信通知</li>
+</ul>
+
+<h3>样品通过</h3>
+<ul>
+<li>自动通过 + 发消息告知</li>
+</ul>
+
+<h3>6天后样品跟踪</h3>
+<ul>
+<li>未送达 → 记录</li>
+<li>已签收未拍摄 → 自动发消息询问</li>
+</ul>
+
+<h3>AI 未匹配</h3>
+<ul>
+<li>不自动回复</li>
+<li>通知你去手动处理</li>
+<li>可标记新场景 → AI下次学习</li>
+</ul>
+
+<hr>
+
+<h2>技术选型</h2>
+
+<table>
+<tr><th>组件</th><th>选型</th><th>说明</th></tr>
+<tr><td>浏览器自动化</td><td>Playwright</td><td>70k+ Star，微软维护，行业标准</td></tr>
+<tr><td>页面注入</td><td>Tampermonkey</td><td>安装简单，更新方便</td></tr>
+<tr><td>后端</td><td>Python FastAPI</td><td>轻量，本地 :8741</td></tr>
+<tr><td>数据库</td><td>SQLite</td><td>零配置，后续可迁云端</td></tr>
+<tr><td>AI</td><td>DeepSeek API</td><td>性价比高</td></tr>
+<tr><td>选择器配置</td><td>selectors.yaml</td><td>改版只改配置不改代码</td></tr>
+<tr><td>反检测（紫鸟）</td><td>紫鸟原生 Chromium</td><td>无 WebDriver 指纹</td></tr>
+<tr><td>反检测（独立）</td><td>playwright-stealth</td><td>隐藏自动化特征</td></tr>
+<tr><td>英国代理</td><td>英国住宅代理 VPN</td><td>独立 Chrome 用于 tiktok.com</td></tr>
+</table>
+
+</body>
+</html>

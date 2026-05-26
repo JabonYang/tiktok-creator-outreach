@@ -1,0 +1,39 @@
+# TikTok Shop / TikTok CSS selectors
+# TikTok 改版时只需修改此文件，无需改代码
+
+tiktok_shop:
+  creator_square:
+    creator_list: ".creator-card, .creator-item, [class*='creator']"
+    creator_name: ".creator-name, [class*='name']"
+    creator_link: "a[href*='/creator/']"
+    follower_count: ".follower-count, [class*='follower']"
+    gmv: ".gmv-value, [class*='gmv']"
+    category: ".category-tag, [class*='category']"
+    fulfillment_rate: ".fulfillment-rate, [class*='fulfillment']"
+
+  creator_detail:
+    username_display: ".creator-username, [class*='username']"
+    at_username: "[class*='handle'], [class*='@']"
+    monthly_gmv: ".monthly-gmv, [class*='monthly-gmv']"
+    gmv_chart_data: ".gmv-chart .data-point, [class*='gmv-chart'] [class*='value']"
+    follower_chart_data: ".follower-chart .data-point, [class*='follower-chart'] [class*='value']"
+    play_chart_data: ".play-chart .data-point, [class*='play-chart'] [class*='value']"
+
+  messages:
+    message_list: ".message-list, [class*='message-list']"
+    message_item: ".message-item, [class*='message-item']"
+    message_text: ".message-text, [class*='text']"
+    message_input: "textarea, [contenteditable='true']"
+    send_button: "button[class*='send'], button[type='submit']"
+
+  campaign:
+    create_button: "button[class*='create-campaign']"
+    template_select: "select[class*='template']"
+    product_select: "input[class*='product']"
+    submit_button: "button[class*='submit']"
+
+tiktok_front:
+  video_list: "[class*='video-feed'] > *, [class*='video-list'] > *"
+  video_item: "a[href*='/video/']"
+  play_count: "[class*='video-count'], [class*='view-count'], [class*='play-count']"
+  profile_link: "[class*='user-avatar']"
